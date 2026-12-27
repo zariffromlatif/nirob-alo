@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nirob Alo virtual fireworks</title>
-<meta name="description" content="আতশবাজি ছাড়াই আতশবাজির ছবি আর ভিডিও। Put realistic virtual fireworks over your own rooftop photo, without scaring a single bird or animal.">
+<meta name="description" content="Put realistic virtual fireworks over your own rooftop photo, without scaring a single bird or animal.">
 <meta name="theme-color" content="#1b121c">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zariffromlatif.github.io/nirob-alo/">
-<meta property="og:title" content="নীরব আলো | Nirob Alo virtual fireworks">
-<meta property="og:description" content="নিজের ছাদের ছবিতে আতশবাজি বসান, ছবি বা ভিডিও শেয়ার করুন। একটি পাখিও ভয় পাবে না।">
+<meta property="og:title" content="Nirob Alo virtual fireworks">
+<meta property="og:description" content="Put realistic fireworks over your own rooftop photo and share it. No bird or animal gets scared.">
 <meta property="og:image" content="https://zariffromlatif.github.io/nirob-alo/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -170,8 +170,8 @@ bn:{name:'নীরব আলো',line:'আকাশ ভরুক আলোয�
 const $=i=>document.getElementById(i);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let mem={};try{mem=JSON.parse(localStorage.getItem('nirob')||'{}')}catch(e){}
-const S={lang:mem.lang||(/^bn/.test(navigator.language)||Intl.DateTimeFormat().resolvedOptions().timeZone==='Asia/Dhaka'?'bn':'en'),style:mem.style|0,col:mem.col|0,size:mem.size||1,auto:!calm,sound:false,mode:'main'};
-const keep=()=>{try{localStorage.setItem('nirob',JSON.stringify({lang:S.lang,style:S.style,col:S.col,size:S.size}))}catch(e){}};
+const S={lang:mem.chosen==='bn'?'bn':'en',style:mem.style|0,col:mem.col|0,size:mem.size||1,auto:!calm,sound:false,mode:'main'};
+const keep=()=>{try{localStorage.setItem('nirob',JSON.stringify({chosen:S.lang,style:S.style,col:S.col,size:S.size}))}catch(e){}};
 const t=k=>TXT[S.lang][k];
 
 // ───────────── Firework recipes ─────────────
