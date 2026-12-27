@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b121c'/%3E%3Cg stroke='%23ff5b6b' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M16 5v6M16 21v6M5 16h6M21 16h6M8.2 8.2l4.3 4.3M19.5 19.5l4.3 4.3M8.2 23.800l4.300-4.300M19.500 12.500l4.300-4.300'/%3E%3C/g%3E%3C/svg%3E">
-<meta name="claude:search" content="A virtual fireworks camera for New Year's Eve in Bangla and English. A person adds a photo of their rooftop or night sky, taps to launch realistic fireworks behind the buildings, then saves a photo or short video with a message that no bird or animal was scared. Dark plum studio layout with a large night scene and controls. Also known as a fireworks simulator, fireworks photo editor or silent fireworks app.">
+<meta name="claude:search" content="A virtual fireworks camera for New Year's Eve in Bangla and English. A person adds a photo of their rooftop or night sky, or points a live camera at it, taps to launch realistic fireworks behind the buildings, then saves a photo or short video with a message that no bird or animal was scared. Dark plum studio layout with a large night scene and controls. Also known as a fireworks simulator, fireworks photo editor or silent fireworks app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700&display=swap">
@@ -52,8 +52,8 @@ claude-share{--claude-color:var(--ink);--claude-background:var(--lift);--claude-
 #frame>*{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gl{cursor:crosshair}
 #out{background:#000;object-fit:contain}
-#hint,#note,#rec{position:absolute;left:50%;transform:translateX(-50%);background:#1b121ce0;border-radius:10px;padding:7px 14px;font-size:15px;max-width:92%;width:max-content;text-align:center;pointer-events:none}
-#hint{top:12px}#note{bottom:14px;background:var(--ink);color:#2a1a2a}#rec{top:12px;background:var(--hot);color:var(--hotink);font-weight:600}
+#hint,#note,#rec,#hold{position:absolute;left:50%;transform:translateX(-50%);background:#1b121ce0;border-radius:10px;padding:7px 14px;font-size:15px;max-width:92%;width:max-content;text-align:center;pointer-events:none}
+#hint{top:12px}#hold{top:56px;background:var(--ink);color:#2a1a2a}#note{bottom:14px;background:var(--ink);color:#2a1a2a}#rec{top:12px;background:var(--hot);color:var(--hotink);font-weight:600}
 </style>
 <div id="app">
 <header>
@@ -76,6 +76,7 @@ claude-share{--claude-color:var(--ink);--claude-background:var(--lift);--claude-
   </div>
   <div id="hint"></div>
   <div id="rec" hidden></div>
+  <div id="hold" role="status" hidden></div>
   <div id="note" role="status" hidden></div>
 </section>
 <style>
@@ -93,7 +94,7 @@ claude-share{--claude-color:var(--ink);--claude-background:var(--lift);--claude-
 #dock p{margin:0;color:var(--soft);font-size:15px}
 #file{position:absolute;opacity:0;width:1px;height:1px}
 .btn{position:relative}
-@media(max-width:899px){.wide{display:none}#dock>div{gap:8px}#dock input[type=range]{height:36px}}
+@media(max-width:899px){.wide{display:none}#dock>div{gap:8px}#dock input[type=range]{height:36px}.tall>*{padding-inline:4px;font-size:15px}}
 @media(min-width:900px),(min-width:640px) and (max-height:560px){
 #app{height:100%;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) clamp(300px,34vw,380px)}#dock{grid-row:3}
 header{grid-column:1/-1}
@@ -108,7 +109,8 @@ header{grid-column:1/-1}
 <section id="dock">
   <div id="pMain">
     <div class="row tall">
-      <label class="btn"><input id="file" type="file" accept="image/*"><span data-t="photo">Use your photo</span></label>
+      <label class="btn"><input id="file" type="file" accept="image/*"><span data-t="photo">Your photo</span></label>
+      <button id="cam" data-t="cam">Live camera</button>
       <button id="toLine" data-t="skyline">Rooftop line</button>
     </div>
     <div id="styles" role="radiogroup" aria-label="Firework style"></div>
@@ -122,11 +124,17 @@ header{grid-column:1/-1}
       <button id="shoot" class="go" data-t="shoot">Take photo</button>
       <button id="record" class="go" data-t="record">Record 8s video</button>
     </div>
-    <p class="wide" data-t="private">Your photo stays on your phone. Nothing is uploaded.</p>
+    <p class="wide" data-t="private">Your photo and camera stay on your phone. Nothing is uploaded.</p>
+  </div>
+  <div id="pAim" hidden>
+    <p data-t="aimHelp">Point at the sky and rooftops. Hold the phone still, or lean it on something.</p>
+    <p data-t="private">Your photo and camera stay on your phone. Nothing is uploaded.</p>
+    <button id="lock" class="go" data-t="lock">Find the rooftops</button>
+    <button id="aimBack" data-t="camOff">Stop camera</button>
   </div>
   <div id="pLine" hidden>
     <p data-t="lineHelp">Fireworks appear above this line, behind the buildings. Where it is wrong, draw along the rooftops with your finger.</p>
-    <p data-t="private">Your photo stays on your phone. Nothing is uploaded.</p>
+    <p data-t="private">Your photo and camera stay on your phone. Nothing is uploaded.</p>
     <label class="sl"><span data-t="dark">Darken photo</span><input id="dark" type="range" min="0" max="1" step="0.02" value="0"></label>
     <div class="row"><button id="detect" data-t="detect">Find it again</button><button id="flat" data-t="flat">Straight line</button></div>
     <button id="lineDone" class="go" data-t="done">Done</button>
@@ -154,13 +162,13 @@ const CONFIG={
   photoLong:2048      // longest side of a saved photo
 };
 const TXT={
-en:{name:'Nirob Alo',line:'Light up the sky without scaring a single bird.',soundOff:'Sound off',soundOn:'Sound on',photo:'Use your photo',skyline:'Rooftop line',size:'Size',auto:'Auto show',clear:'Clear sky',shoot:'Take photo',record:'Record 8s video',private:'Your photo stays on your phone. Nothing is uploaded.',
+en:{name:'Nirob Alo',line:'Light up the sky without scaring a single bird.',soundOff:'Sound off',soundOn:'Sound on',photo:'Your photo',cam:'Live camera',camOff:'Stop camera',aimHelp:'Point at the sky and rooftops. Hold the phone still, or lean it on something.',lock:'Find the rooftops',moved:'Phone moved. Hold still…',camNo:'The camera is blocked. Allow it for this site in your browser settings, or use a photo.',camNone:'No camera could be opened here. Use a photo instead.',skyline:'Rooftop line',size:'Size',auto:'Auto show',clear:'Clear sky',shoot:'Take photo',record:'Record 8s video',private:'Your photo and camera stay on your phone. Nothing is uploaded.',
  lineHelp:'Fireworks appear above this line, behind the buildings. Where it is wrong, draw along the rooftops with your finger.',dark:'Darken photo',detect:'Find it again',flat:'Straight line',done:'Done',moment:'Pick the moment',trails:'Light trails',back:'Back',usePhoto:'Use this photo',save:'Save',share:'Share',again:'Make another',
  hint:'Tap the sky to launch',sample:'Sample scene. Tap the sky to launch, or use your own photo.',rec:'Recording',photoReady:'Your photo is ready.',videoReady:'Your video is ready.',saved:'Saved',noSave:'Saving is blocked in this view. Press and hold the picture to save it.',badFile:'This file could not be opened as a photo. Try a JPG or PNG.',noVideo:'This browser cannot record video. Take a photo instead.',noGL:'This browser cannot draw the fireworks. Try Chrome or Safari, updated to the latest version.',working:'Working…',
  inapp:'You are inside another app, where saving may fail. Open this page in your browser.',openIn:'Open in Chrome',copy:'Copy link',copied:'Link copied. Paste it in your browser.',
  tag1:'Happy New Year 2027',tag2:'Virtual fireworks. No bird or animal was scared.',
  styles:['Mixed','Flower','Willow','Palm','Crackle','Ring'],cols:['Mixed colours','Gold','Red','Green','Blue','Violet','Silver']},
-bn:{name:'নীরব আলো',line:'আকাশ ভরুক আলোয়, একটি পাখিও যেন ভয় না পায়।',soundOff:'শব্দ বন্ধ',soundOn:'শব্দ চালু',photo:'নিজের ছবি দিন',skyline:'ছাদের রেখা',size:'আকার',auto:'একটানা চলুক',clear:'আকাশ খালি করুন',shoot:'ছবি তুলুন',record:'৮ সেকেন্ডের ভিডিও',private:'আপনার ছবি আপনার ফোনেই থাকে, কোথাও আপলোড হয় না।',
+bn:{name:'নীরব আলো',line:'আকাশ ভরুক আলোয়, একটি পাখিও যেন ভয় না পায়।',soundOff:'শব্দ বন্ধ',soundOn:'শব্দ চালু',photo:'নিজের ছবি',cam:'লাইভ ক্যামেরা',camOff:'ক্যামেরা বন্ধ করুন',aimHelp:'আকাশ আর ছাদের দিকে ধরুন। ফোন স্থির রাখুন, অথবা কোথাও ঠেস দিয়ে রাখুন।',lock:'ছাদ খুঁজুন',moved:'ফোন নড়ে গেছে। স্থির রাখুন…',camNo:'ক্যামেরা বন্ধ আছে। ব্রাউজারের সেটিংস থেকে অনুমতি দিন, অথবা ছবি ব্যবহার করুন।',camNone:'এখানে ক্যামেরা খোলা যায়নি। ছবি ব্যবহার করুন।',skyline:'ছাদের রেখা',size:'আকার',auto:'একটানা চলুক',clear:'আকাশ খালি করুন',shoot:'ছবি তুলুন',record:'৮ সেকেন্ডের ভিডিও',private:'আপনার ছবি আর ক্যামেরা আপনার ফোনেই থাকে, কোথাও আপলোড হয় না।',
  lineHelp:'আতশবাজি এই রেখার ওপরে, ভবনের পেছনে দেখা যাবে। কোথাও ভুল হলে আঙুল দিয়ে ছাদ বরাবর এঁকে দিন।',dark:'ছবি অন্ধকার করুন',detect:'আবার খুঁজুন',flat:'সোজা রেখা',done:'ঠিক আছে',moment:'মুহূর্ত বেছে নিন',trails:'আলোর রেখা',back:'ফিরে যান',usePhoto:'এই ছবিটি নিন',save:'সেভ করুন',share:'শেয়ার করুন',again:'আরেকটি বানান',
  hint:'আকাশে ট্যাপ করুন',sample:'এটি নমুনা দৃশ্য। আকাশে ট্যাপ করুন, অথবা নিজের ছবি দিন।',rec:'রেকর্ড হচ্ছে',photoReady:'আপনার ছবি তৈরি।',videoReady:'আপনার ভিডিও তৈরি।',saved:'সেভ হয়েছে',noSave:'এখানে সেভ করা যাচ্ছে না। ছবিটি চেপে ধরে সেভ করুন।',badFile:'ফাইলটি ছবি হিসেবে খোলা যায়নি। JPG বা PNG দিয়ে চেষ্টা করুন।',noVideo:'এই ব্রাউজারে ভিডিও রেকর্ড হয় না। ছবি তুলুন।',noGL:'এই ব্রাউজারে আতশবাজি দেখানো যাচ্ছে না। হালনাগাদ Chrome বা Safari ব্যবহার করুন।',working:'তৈরি হচ্ছে…',
  inapp:'আপনি অন্য একটি অ্যাপের ভেতরে আছেন, এখানে সেভ না-ও হতে পারে। পেজটি ব্রাউজারে খুলুন।',openIn:'Chrome-এ খুলুন',copy:'লিংক কপি করুন',copied:'লিংক কপি হয়েছে। ব্রাউজারে পেস্ট করুন।',
@@ -213,6 +221,7 @@ function launch(x,y,o={}){
 function rot(a,b,c){const[ca,sa,cb,sb,cc,sc]=[Math.cos(a),Math.sin(a),Math.cos(b),Math.sin(b),Math.cos(c),Math.sin(c)];
   return new Float32Array([ca*cc-sa*cb*sc,sa*cc+ca*cb*sc,sb*sc,-ca*sc-sa*cb*cc,-sa*sc+ca*cb*cc,sb*cc,sa*sb,-ca*sb,cb])}
 function autoLaunch(){
+  if(cam&&cam.lost)return;
   for(let i=0;i<8;i++){const x=rnd(.12,.88)*asp,m=Math.min(skyAt(x-.08),skyAt(x),skyAt(x+.08));const hi=m-.12,lo=Math.min(.14,hi*.6);
     const y=rnd(Math.max(.05,lo),Math.max(.08,hi));
     if(i<7&&shells.some(s=>T-s.tb<1.6&&Math.hypot(s.x-x,s.y-y)<.24*Math.min(1,asp)))continue;
@@ -306,14 +315,15 @@ const UP_F=HEAD+`in vec2 uv;out vec4 o;uniform sampler2D uA;uniform vec2 uTx;uni
   vec4 s=texture(uA,uv)*4.;s+=(texture(uA,uv+uTx*vec2(1,0))+texture(uA,uv-uTx*vec2(1,0))+texture(uA,uv+uTx*vec2(0,1))+texture(uA,uv-uTx*vec2(0,1)))*2.;
   s+=texture(uA,uv+uTx)+texture(uA,uv-uTx)+texture(uA,uv+uTx*vec2(1,-1))+texture(uA,uv+uTx*vec2(-1,1));o=s/16.*uG;}`;
 const COMP_F=HEAD+HASH+`
-in vec2 uv;out vec4 o;uniform sampler2D uPhoto,uMatte,uFw,uBloom,uAir,uLit,uTag;uniform float uDark,uExp,uTime,uGrain;
-void main(){vec2 q=vec2(uv.x,1.-uv.y);vec3 c=pow(texture(uPhoto,q).rgb,vec3(2.2));vec2 mm=texture(uMatte,q).rg;float m=mm.r,ms=mm.g;
+in vec2 uv;out vec4 o;uniform sampler2D uPhoto,uMatte,uFw,uBloom,uAir,uLit,uTag;uniform float uDark,uExp,uTime,uGrain,uFade;uniform vec3 uMx,uMy;
+void main(){vec2 q=vec2(uv.x,1.-uv.y),r=vec2(dot(uMx,vec3(q,1.)),dot(uMy,vec3(q,1.))),v=vec2(r.x,1.-r.y);
+  vec2 e=smoothstep(vec2(-.002),vec2(.002),r)*smoothstep(vec2(-.002),vec2(.002),1.-r);float in1=e.x*e.y*uFade;vec3 c=pow(texture(uPhoto,q).rgb,vec3(2.2));vec2 mm=texture(uMatte,r).rg;float m=mm.r,ms=mm.g;
   float y=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(y),c,.55)*vec3(.030,.042,.075)*(1.+3.*y),uDark);
   y=dot(c,vec3(.2126,.7152,.0722));
-  vec3 L=texture(uLit,uv).rgb;vec4 air=texture(uAir,uv);
+  vec3 L=texture(uLit,v).rgb*uFade;vec4 air=texture(uAir,v)*uFade;
   float g=1.-ms;c*=1.+L*g*2.8*(1.-smoothstep(.15,.7,y));c+=L*g*.0035;
   c*=uExp;c=mix(c,c*.8,air.a*ms);
-  vec3 f=texture(uFw,uv).rgb+texture(uBloom,uv).rgb*.26+air.rgb*mix(.10,1.,mix(ms,m,.6));
+  vec3 f=texture(uFw,v).rgb*in1+texture(uBloom,v).rgb*.26*uFade+air.rgb*mix(.10,1.,mix(ms,m,.6));
   float l=max(f.r,max(f.g,f.b));f=mix(f,vec3(l),.72*smoothstep(1.1,5.5,l));
   c=1.-(1.-min(c,1.))*exp(-f);
   c=pow(max(c,0.),vec3(1./2.2));
@@ -354,6 +364,7 @@ function glow(s,q){ // how much light a burst throws at age q
   if(q<0||q>s.life*1.2)return 0;const e=s.life*(s.key==='willow'?.34:.42);
   return 1.9*Math.exp(-q/.07)+1.05*Math.exp(-q/e)*(1-Math.min(1,Math.max(0,q/s.life-.7)/.4));}
 let amb=[.02,.016,.02],darkAmt=0;
+let cam=null,fade=1,mapX=[1,0,0],mapY=[0,1,0]; // live camera, and the map from the screen to the locked view
 function render(now,o={}){
   const extra=o.trails||0,u=P.spark.u,px=Math.sqrt(W*H)/1000;
   gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.fw.f);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
@@ -388,7 +399,7 @@ function render(now,o={}){
   gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(P.comp.p);
   bind(P.comp,'uPhoto',0,TX.photo);bind(P.comp,'uMatte',1,TX.matte);bind(P.comp,'uFw',2,FB.fw.x[0]);bind(P.comp,'uBloom',3,FB.b[0].x[0]);bind(P.comp,'uAir',4,FB.air.x[0]);bind(P.comp,'uLit',5,FB.air.x[1]);bind(P.comp,'uTag',6,TX.tag);
   const tot=Ls.reduce((s,l)=>s+l.I*l.v[3]*4,0);
-  gl.uniform1f(P.comp.u.uDark,darkAmt);gl.uniform1f(P.comp.u.uExp,1/(1+.09*Math.min(3,tot)));gl.uniform1f(P.comp.u.uTime,now+100);gl.uniform1f(P.comp.u.uGrain,.022);quad();
+  gl.uniform1f(P.comp.u.uDark,darkAmt);gl.uniform1f(P.comp.u.uExp,1/(1+.09*Math.min(3,tot)));gl.uniform1f(P.comp.u.uTime,now+100);gl.uniform1f(P.comp.u.uGrain,cam?.010:.022);gl.uniform1f(P.comp.u.uFade,fade);gl.uniform3fv(P.comp.u.uMx,mapX);gl.uniform3fv(P.comp.u.uMy,mapY);quad();
   gl.activeTexture(gl.TEXTURE0);
 }
 
@@ -471,6 +482,62 @@ function matte(){
 function skyStats(){const{d,w,h}=pix;let s=[0,0,0],n=0;for(let x=0;x<w;x+=5)for(let y=0;y<sky[Math.min(sky.length-1,x/w*sky.length|0)]*h;y+=5){const i=(y*w+x)*4;for(let c=0;c<3;c++)s[c]+=(d[i+c]/255)**2.2;n++}
   s=s.map(v=>v/Math.max(1,n));amb=s.map(v=>Math.min(.05,v*.8+.006));return s[0]*.21+s[1]*.72+s[2]*.07}
 
+// ───────────── Live camera: hold still, follow small shakes, lock again after a bigger move ─────────────
+const vid=document.createElement('video');vid.muted=vid.playsInline=true;vid.setAttribute('playsinline','');vid.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+const eye=document.createElement('canvas'),eyeC=eye.getContext('2d',{willReadFrequently:true});
+function look(src){const h=Math.round(asp>=1?150/asp:150),w=Math.round(h*asp);if(eye.width!==w||eye.height!==h){eye.width=w;eye.height=h}eyeC.imageSmoothingQuality='high';eyeC.drawImage(src,0,0,w,h);
+  const d=eyeC.getImageData(0,0,w,h).data,a=new Float32Array(w*h),b=new Float32Array(w*h);for(let i=0;i<a.length;i++)a[i]=Math.sqrt((d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;b[i]=(a[i]*4+(a[i-1]+a[i+1]+a[i-w]+a[i+w])*2+a[i-w-1]+a[i-w+1]+a[i+w-1]+a[i+w+1])/16}return{a:b,w,h}}
+// The strongest edges of the locked view, on the buildings only: the real sky may drift, the roofs do not.
+function anchors(g,roofs){const{a,w,h}=g,c=[];for(let y=3;y<h-3;y++)for(let x=3;x<w-3;x++){if(roofs&&y<sky[x/w*sky.length|0]*h-3)continue;const i=y*w+x,gx=(a[i+1]-a[i-1])/2,gy=(a[i+w]-a[i-w])/2,m=gx*gx+gy*gy;if(m>2e-5)c.push([m,x,y,gx,gy,a[i]])}
+  c.sort((p,q)=>q[0]-p[0]);return{pts:c.slice(0,1400),w,h}}
+// Finds shift, turn and zoom (plus a brightness change) that carry the anchors onto the new frame. Least squares, ignoring points that disagree.
+function follow(R,g,p){const{pts,w,h}=R,{a}=g,cx=w/2,cy=h/2;p=[...p];if(pts.length<60)return{p,good:0};let good=0,cut=.2;
+  for(let it=0;it<9;it++){const A=Array.from({length:6},()=>new Float64Array(6)),B=new Float64Array(6),J=new Float64Array(6);let n=0,inl=0,sum=0;
+    for(const[,x0,y0,gx,gy,v]of pts){const x=x0-cx,y=y0-cy,X=cx+(1+p[0])*x-p[1]*y+p[2],Y=cy+p[1]*x+(1+p[0])*y+p[3];if(X<1||Y<1||X>=w-2||Y>=h-2)continue;
+      const i=X|0,j=Y|0,u=X-i,t=Y-j,k=j*w+i,I=(a[k]*(1-u)+a[k+1]*u)*(1-t)+(a[k+w]*(1-u)+a[k+w+1]*u)*t,e=I-(v*(1+p[4])+p[5]),q=Math.abs(e);n++;if(q>cut)continue;
+      const W=1-(q/cut)**2;inl++;sum+=q;J[0]=gx*x+gy*y;J[1]=-gx*y+gy*x;J[2]=gx;J[3]=gy;J[4]=-v;J[5]=-1;
+      for(let r=0;r<6;r++){B[r]-=W*J[r]*e;for(let s=0;s<6;s++)A[r][s]+=W*J[r]*J[s]}}
+    if(inl<50)return{p,good:0};for(let r=0;r<6;r++)A[r][r]*=1.0005;A[4][4]+=.5;const d=solve(A,B);for(let r=0;r<6;r++)p[r]+=d[r];
+    good=inl/pts.length;cut=Math.max(.05,Math.min(cut,3.2*sum/inl+.01));if(Math.abs(d[2])+Math.abs(d[3])+75*(Math.abs(d[0])+Math.abs(d[1]))<.01)break}
+  let n=0,sa=0,sb=0,aa=0,bb=0,ab=0;for(const[,x0,y0,,,v]of pts){const x=x0-cx,y=y0-cy,X=cx+(1+p[0])*x-p[1]*y+p[2],Y=cy+p[1]*x+(1+p[0])*y+p[3];if(!(X>=0&&Y>=0&&X<w-1&&Y<h-1))continue;
+    const i=X|0,j=Y|0,u=X-i,q=Y-j,k=j*w+i,I=(a[k]*(1-u)+a[k+1]*u)*(1-q)+(a[k+w]*(1-u)+a[k+w+1]*u)*q;n++;sa+=I;sb+=v;aa+=I*I;bb+=v*v;ab+=I*v}
+  const va=aa-sa*sa/n,vb=bb-sb*sb/n;return{p,good:n>pts.length*.55&&p.every(isFinite)?(ab-sa*sb/n)/Math.sqrt(va*vb+1e-9):0}} // how well the edges agree, 0 to 1
+function setMap(p,w,h){const s=1+p[0],b=p[1],D=s*s+b*b,cx=w/2,cy=h/2; // screen to locked view: the inverse of p, in 0 to 1 units
+  const ix=s/D,iy=b/D,ox=cx+p[2],oy=cy+p[3];mapX=[ix,iy*h/w,(cx-ix*ox-iy*oy)/w];mapY=[-iy*w/h,ix,(cy+iy*ox-ix*oy)/h]}
+const flat0=()=>{mapX=[1,0,0];mapY=[0,1,0];fade=1};
+const say=on=>{$('hold').hidden=!on;if(on)$('hold').textContent=t('moved')};
+function lockView(first){ // take the frame on screen as the fixed view and find its rooftops
+  if(first){setPhoto(vid,vid.videoWidth,vid.videoHeight,false)}
+  else{photo.getContext('2d').drawImage(vid,0,0,photo.width,photo.height);findSky();skyStats();shells=[]}
+  const g=look(photo);cam.ref=anchors(g,true);cam.prev=anchors(g,false);cam.p=[0,0,0,0,0,0];cam.lost=false;cam.bad=cam.calm=0;flat0();say(false)}
+function camFrame(){ // runs once per new camera picture
+  if(!cam||vid.readyState<2||vid.currentTime===cam.at)return;const gap=Math.min(.3,Math.max(.01,vid.currentTime-cam.at));cam.at=vid.currentTime;
+  gl.activeTexture(gl.TEXTURE0);TX.photo=imgTex(vid,TX.photo);if(!cam.ref||S.mode==='aim')return;
+  if(!cam.lost&&cam.ref.pts.length<120)return; // too dark or plain to follow: trust the hand
+  const g=look(vid),w=g.w,h=g.h;
+  if(!cam.lost){const r=follow(cam.ref,g,cam.p),q=r.p,off=Math.hypot(q[2]/w,q[3]/h);
+    if(r.good<.7||off>.16||Math.abs(q[0])>.12||Math.abs(q[1])>.16){if(++cam.bad>4){cam.lost=true;cam.calm=0;cam.q=[0,0,0,0,0,0];cam.prev=anchors(g,false);say(true)}}
+    else{cam.bad=0;const mv=Math.hypot(q[2]-cam.p[2],q[3]-cam.p[3])+75*Math.hypot(q[0]-cam.p[0],q[1]-cam.p[1]),k=Math.min(1,.3+mv*2.2);cam.p=cam.p.map((v,i)=>v+(q[i]-v)*k);setMap(cam.p,w,h)}}
+  else{ // wait until the view stays within a small area for a moment, however shaky the hand, then lock on it
+    const r=follow(cam.prev,g,cam.q),near=Math.hypot(r.p[2]/w,r.p[3]/h)<.05;if(cam.prev.pts.length<60||r.good>.6&&near){cam.calm+=gap;cam.q=r.good>.6?r.p:cam.q}else{cam.prev=anchors(g,false);cam.q=[0,0,0,0,0,0];cam.calm=0}
+    if(cam.calm>.8)lockView(false)}}
+function camHold(){if(cam){cam.at=-1;camFrame();photo.getContext('2d').drawImage(vid,0,0,photo.width,photo.height);TX.photo=imgTex(photo,TX.photo)}} // freeze the picture under the still
+function camStop(){if(!cam)return;cam.stream.getTracks().forEach(k=>k.stop());cam=null;vid.srcObject=null;vid.remove();flat0();say(false);TX.photo=imgTex(photo,TX.photo);paint()}
+let opening=false;
+async function camStart(){if(opening)return;opening=true;try{await camOpen()}finally{opening=false}}
+async function camOpen(){
+  if(!navigator.mediaDevices?.getUserMedia)return note(t('camNone'),6000);let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960},frameRate:{ideal:30}}})}
+  catch(e){return note(t(e.name==='NotAllowedError'||e.name==='SecurityError'?'camNo':'camNone'),7000)}
+  document.body.append(vid);vid.srcObject=stream;try{await vid.play()}catch(e){}
+  for(let i=0;i<50&&!vid.videoWidth;i++)await new Promise(r=>setTimeout(r,100));
+  if(!vid.videoWidth){stream.getTracks().forEach(k=>k.stop());vid.remove();return note(t('camNone'),6000)}
+  cam={stream,at:-1,ref:null,prev:null,p:[0,0,0,0,0,0],lost:false,bad:0,calm:0};stream.getVideoTracks()[0].onended=()=>{if(cam&&cam.stream===stream){camStop();if(S.mode==='aim')setMode('main')}};
+  frozen=false;aim()}
+function aim(){setPhoto(vid,vid.videoWidth,vid.videoHeight,false);shells=[];fade=0;cam.ref=null;say(false);paint();setMode('aim')}
+vid.addEventListener('resize',()=>{if(cam&&vid.videoWidth&&Math.abs(vid.videoWidth/vid.videoHeight-asp)>.02){if(S.mode==='rec')cam.turned=true;else if(S.mode!=='done'&&S.mode!=='shot')aim();else cam.turned=true}});
+
 // ───────────── Sample scene, painted in code ─────────────
 function sample(w,h){
   let q=7;const R=(a=1,b)=>{q=(q*16807)%2147483647;const v=q/2147483647;return b===undefined?v*a:a+v*(b-a)};
@@ -521,8 +588,9 @@ function sfx(s){if(!S.sound||!AC)return;const n=AC.currentTime,v=Math.min(1,s.R*
 let last=0,slow=0,frames=0,rec=null,show=[];
 const viewT=()=>S.mode==='shot'?T+ +$('moment').value:T;
 function tick(ms){requestAnimationFrame(tick);const dt=Math.min(S.mode==='rec'?.12:.05,(ms-last)/1000||0),real=ms-last;last=ms;if(document.hidden||S.mode==='done'||!FB)return;
-  if(S.mode==='main'||S.mode==='rec'){if(!frozen){T+=dt;
-      if(S.mode==='rec'){while(show.length&&T>=show[0].t)show.shift().f();recTick()}
+  if(cam&&(S.mode==='main'||S.mode==='rec'||S.mode==='aim')){camFrame();if(S.mode!=='aim')fade+=((cam.lost?0:1)-fade)*Math.min(1,dt*(cam.lost?12:5))}
+  if(S.mode==='main'||S.mode==='rec'){if(!frozen){const wait=S.mode==='rec'&&cam&&cam.lost;if(!wait)T+=dt;
+      if(S.mode==='rec'){if(wait&&ms>rec.late)rec.end=T;while(show.length&&T>=show[0].t)show.shift().f();recTick()}
       else if(S.auto&&T>nextAuto){autoLaunch();if(Math.random()<.22)autoLaunch();nextAuto=T+rnd(.55,1.5)}
       shells=shells.filter(s=>T-s.tb<13)}
     if(S.mode==='main'&&!frozen&&real<400){frames++;slow+=real;if(frames>=50){const a=slow/frames;frames=slow=0;if(a>30&&(liveScale>.55||quality>.6)){if(liveScale>.55)liveScale-=.15;else quality-=.2;setSize(CONFIG.liveLong*liveScale)}}}}
@@ -532,7 +600,7 @@ function tick(ms){requestAnimationFrame(tick);const dt=Math.min(S.mode==='rec'?.
 // ───────────── Interface ─────────────
 function fit(){const b=$('stage').getBoundingClientRect(),k=Math.min(b.width/asp,b.height);$('frame').style.width=k*asp+'px';$('frame').style.height=k+'px';const o=$('over'),r=Math.min(2,devicePixelRatio||1);o.width=k*asp*r;o.height=k*r;drawLine()}
 function drawLine(){const o=$('over'),c=o.getContext('2d');c.clearRect(0,0,o.width,o.height);if(S.mode!=='line')return;const w=o.width,h=o.height,n=sky.length;c.beginPath();c.moveTo(0,h);for(let i=0;i<n;i++)c.lineTo(i/(n-1)*w,sky[i]*h);c.lineTo(w,h);c.fillStyle='#ff5b6b40';c.fill();c.beginPath();for(let i=0;i<n;i++)c.lineTo(i/(n-1)*w,sky[i]*h);c.lineWidth=Math.max(3,w/260);c.lineJoin='round';c.strokeStyle='#ffd9d4';c.stroke()}
-function setMode(m){S.mode=m;$('pMain').hidden=!(m==='main'||m==='rec');$('pLine').hidden=m!=='line';$('pShot').hidden=m!=='shot';$('pDone').hidden=m!=='done';$('out').hidden=m!=='done';$('rec').hidden=m!=='rec';
+function setMode(m){S.mode=m;$('pMain').hidden=!(m==='main'||m==='rec');$('pAim').hidden=m!=='aim';say(!!cam&&cam.lost&&(m==='main'||m==='rec'));$('pLine').hidden=m!=='line';$('pShot').hidden=m!=='shot';$('pDone').hidden=m!=='done';$('out').hidden=m!=='done';$('rec').hidden=m!=='rec';
   $('pMain').inert=m==='rec';$('pMain').style.opacity=m==='rec'?.4:1;$('hint').hidden=m!=='main';if(m!=='done')$('out').replaceChildren();fit();last=performance.now()}
 let noteT;function note(s,ms=3800){$('note').textContent=s;$('note').hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>$('note').hidden=true,ms)}
 const art={mix:'<circle cx="11" cy="17" r="3"/><circle cx="23" cy="9" r="4"/><circle cx="25" cy="22" r="2"/>',
@@ -546,7 +614,7 @@ function radios(box,n,html,key){$(box).innerHTML=[...Array(n)].map((_,i)=>`<butt
 radios('styles',6,i=>`<svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${art[KEYS[i]].replace(/<circle/g,'<circle fill="currentColor" stroke="none"')}</svg><span></span>`,'style');
 radios('cols',7,i=>`<i style="background:${SW[i]}"></i>`,'col');
 function paint(){document.documentElement.lang=S.lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('sound').textContent=t(S.sound?'soundOn':'soundOff');$('sound').setAttribute('aria-pressed',S.sound);
-  $('lang').textContent=S.lang==='bn'?'English':'বাংলা';$('auto').setAttribute('aria-pressed',S.auto);$('hint').textContent=t(isSample?'sample':'hint');
+  $('lang').textContent=S.lang==='bn'?'English':'বাংলা';$('auto').setAttribute('aria-pressed',S.auto);$('hint').textContent=t(isSample?'sample':'hint');$('cam').textContent=t(cam?'camOff':'cam');$('cam').setAttribute('aria-pressed',!!cam);
   [...$('styles').children].forEach((b,i)=>{b.setAttribute('aria-checked',i===S.style);b.tabIndex=i===S.style?0:-1;b.lastChild.textContent=t('styles')[i]});
   [...$('cols').children].forEach((b,i)=>{b.setAttribute('aria-checked',i===S.col);b.tabIndex=i===S.col?0:-1;b.setAttribute('aria-label',t('cols')[i])});if(FB)drawTag()}
 $('size').value=S.size;$('size').oninput=e=>{S.size=+e.target.value;keep()};
@@ -557,17 +625,19 @@ $('clear').onclick=()=>{shells=[];S.auto=false;frozen=false;paint()};
 $('dark').oninput=e=>darkAmt=+e.target.value;
 const where=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};
 let pen=null;
-function openFile(f){if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{setPhoto(im,im.naturalWidth,im.naturalHeight,false);URL.revokeObjectURL(u);paint();setMode('line')};im.onerror=()=>{URL.revokeObjectURL(u);note(t('badFile'))};im.src=u}
+function openFile(f){if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{camStop();setPhoto(im,im.naturalWidth,im.naturalHeight,false);URL.revokeObjectURL(u);paint();setMode('line')};im.onerror=()=>{URL.revokeObjectURL(u);note(t('badFile'))};im.src=u}
 $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
 $('stage').ondragover=e=>e.preventDefault();$('stage').ondrop=e=>{e.preventDefault();if(S.mode==='main'||S.mode==='line')openFile(e.dataTransfer.files[0])};
 cv.onpointerdown=e=>{const[x,y]=where(e);frozen=false;
   if(S.mode==='line'){cv.setPointerCapture(e.pointerId);pen=[x,y];return}
-  if(S.mode==='main'||S.mode==='rec')launch(x*asp,y);if(S.mode==='main'&&!isSample)$('hint').hidden=true};
+  if((S.mode==='main'||S.mode==='rec')&&!(cam&&cam.lost))launch((mapX[0]*x+mapX[1]*y+mapX[2])*asp,mapY[0]*x+mapY[1]*y+mapY[2]);if(S.mode==='main'&&!isSample)$('hint').hidden=true};
 cv.onpointermove=e=>{if(!pen||S.mode!=='line')return;const[x,y]=where(e),n=sky.length-1;let a=Math.round(pen[0]*n),b=Math.round(x*n);const s=Math.sign(b-a)||1;for(let i=a;;i+=s){if(i>=0&&i<=n){const u=b===a?1:(i-a)/(b-a);sky[i]=Math.min(.98,Math.max(.03,pen[1]+(y-pen[1])*u))}if(i===b)break}pen=[x,y];drawLine()};
 cv.onpointerup=cv.onpointercancel=()=>{if(pen){pen=null;matte()}};
-$('toLine').onclick=()=>setMode('line');$('detect').onclick=()=>{findSky();drawLine()};$('flat').onclick=()=>{const m=[...sky].sort((a,b)=>a-b)[sky.length>>1];sky.fill(m);matte();drawLine()};
-$('lineDone').onclick=()=>{nextAuto=T;setMode('main')};
-$('shoot').onclick=()=>{$('moment').value=0;$('trails').value=.25;setMode('shot')};$('shotBack').onclick=()=>setMode('main');
+$('toLine').onclick=()=>{if(cam)lockView(true);setMode('line')};
+$('cam').onclick=()=>{if(cam){camStop();setMode('main')}else camStart()};$('aimBack').onclick=()=>{camStop();setMode('main')};$('lock').onclick=()=>{lockView(true);setMode('line')};
+$('detect').onclick=()=>{findSky();drawLine()};$('flat').onclick=()=>{const m=[...sky].sort((a,b)=>a-b)[sky.length>>1];sky.fill(m);matte();drawLine()};
+$('lineDone').onclick=()=>{if(cam)cam.ref=anchors(look(photo),true);nextAuto=T;setMode('main')};
+$('shoot').onclick=()=>{camHold();$('moment').value=0;$('trails').value=.25;setMode('shot')};const toMain=()=>{if(cam&&cam.turned){cam.turned=false;return aim()}setMode('main')};$('shotBack').onclick=toMain;
 let result=null;
 const canShare=f=>{try{return!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){return false}};
 function finish(blob,name,type){const f=new File([blob],name,{type});const u=URL.createObjectURL(blob);if(result)URL.revokeObjectURL(result.u);result={f,u};setMode('done');
@@ -584,7 +654,7 @@ $('record').onclick=()=>{
   let m;try{const st=cv.captureStream(30);if(S.sound&&recOut)recOut.stream.getAudioTracks().forEach(a=>st.addTrack(a));m=new MediaRecorder(st,{mimeType:ty,videoBitsPerSecond:9e6})}catch(e){return note(t('noVideo'))}
   const parts=[];m.ondataavailable=e=>e.data.size&&parts.push(e.data);m.onerror=()=>{setMode('main');note(t('noVideo'))};
   m.onstop=()=>{const base=ty.split(';')[0];if(!parts.length){setMode('main');return note(t('noVideo'))}finish(new Blob(parts,{type:base}),'nirob-alo-2027.'+(base.endsWith('mp4')?'mp4':'webm'),base)};
-  shells=[];frozen=false;const s=T;show=[.05,.7,1.25,2,2.7,3.2,3.9,4.5,4.8,5.1,5.4,5.65].map(d=>({t:s+d,f:autoLaunch}));rec={m,end:T+CONFIG.videoSeconds};setMode('rec');m.start(500)};
+  shells=[];frozen=false;const s=T;show=[.05,.7,1.25,2,2.7,3.2,3.9,4.5,4.8,5.1,5.4,5.65].map(d=>({t:s+d,f:autoLaunch}));rec={m,end:T+CONFIG.videoSeconds,late:performance.now()+25000};setMode('rec');m.start(500)};
 const ua=navigator.userAgent,inApp=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|TikTok|musical_ly|BytedanceWebview|; wv\)/i.test(ua)&&!window.claude;
 if(inApp){$('inapp').hidden=false;const u=location.href.split('#')[0];if(/Android/i.test(ua))$('openIn').href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end';else $('openIn').hidden=true;
   $('copyLink').onclick=()=>navigator.clipboard?.writeText(u).then(()=>note(t('copied')),()=>note(u,9000))}
@@ -593,7 +663,7 @@ $('save').onclick=async()=>{if(!result)return;const{f,u}=result;
   if(dl){const d=await dl;if(!d)return note(t('noSave'),6000);try{await d.save({filename:f.name,data:f});note(t('saved'))}catch(e){if(e?.code!=='declined')note(t('noSave'),6000)}return}
   const a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();note(t('saved'))};
 $('share').onclick=()=>navigator.share({files:[result.f],text:[t('tag1'),t('tag2'),CONFIG.link&&'https://'+CONFIG.link].filter(Boolean).join('\n')}).catch(()=>{});
-$('doneBack').onclick=()=>{shells=[];nextAuto=T;setMode('main')};
+$('doneBack').onclick=()=>{shells=[];nextAuto=T;toMain()};
 
 // ───────────── Start ─────────────
 function begin(){
@@ -606,8 +676,8 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());
 cv.addEventListener('webglcontextrestored',()=>{FB=null;for(const k in TX)delete TX[k];initGL();TX.photo=imgTex(photo);matte();setSize(CONFIG.liveLong*liveScale)});
 document.fonts?.load?.('600 20px "Anek Bangla"','হ্যাপি New').then(()=>FB&&drawTag()).catch(()=>{});
 if(!gl){paint();$('hint').textContent=t('noGL');$('dock').inert=true}else begin();
-document.addEventListener('visibilitychange',()=>{if(rec&&!rec.stopped&&S.mode==='rec')try{document.hidden?rec.m.pause():rec.m.resume()}catch(e){}if(AC&&S.sound)document.hidden?AC.suspend():AC.resume()});
-window.nirob={S,launch,render,setPhoto,put:(f)=>f(),get T(){return T},set T(v){T=v},get shells(){return shells},set shells(v){shells=v},still,line:()=>setMode('line'),KIND,HUES,freeze:v=>frozen=v,get info(){return{W,H,liveScale,quality,hdr,darkAmt}}};
+document.addEventListener('visibilitychange',()=>{if(rec&&!rec.stopped&&S.mode==='rec')try{document.hidden?rec.m.pause():rec.m.resume()}catch(e){}if(AC&&S.sound)document.hidden?AC.suspend():AC.resume();if(cam&&!document.hidden)vid.play().catch(()=>{})});
+window.nirob={S,launch,render,setPhoto,put:(f)=>f(),get T(){return T},set T(v){T=v},get shells(){return shells},set shells(v){shells=v},still,line:()=>setMode('line'),KIND,HUES,freeze:v=>frozen=v,look,anchors,follow,get cam(){return cam&&{...cam,stream:0,fade,mapX,mapY}},get info(){return{W,H,liveScale,quality,hdr,darkAmt}}};
 }
 </script>
 </body>
