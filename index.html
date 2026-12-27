@@ -25,7 +25,8 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Anek Bangla",system-ui,sans-serif;overflow-x:clip}
 button,input,label{font:inherit;color:inherit}
-button,.btn{min-height:44px;border:0;border-radius:10px;background:var(--lift);padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.15}
+button,.btn{min-height:44px;border:0;border-radius:10px;background:var(--lift);padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;line-height:1.3}
+:lang(bn){word-spacing:.14em}
 button:hover,.btn:hover{background:#4a334a}
 .go{background:var(--hot);color:var(--hotink);font-weight:600}.go:hover{background:#ff7683}
 :focus-visible,.btn:focus-within{outline:3px solid #fff;outline-offset:2px}
@@ -284,7 +285,7 @@ void main(){float hot=0.,g=uMode==2?exp(-6.*dot(vC,vC)):exp(-4.*vC.y*vC.y);if(uM
   o=vec4((vCol*g+dot(vCol,vec3(.3,.45,.25))*hot)*m*1.55,1.);}`;
 const FULL_V=HEAD+`layout(location=0) in vec2 aC;out vec2 uv;void main(){uv=aC*.5+.5;gl_Position=vec4(aC,0.,1.);}`;
 const NOISE=`
-float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float hh(vec2 p){uvec2 u=uvec2(ivec2(p)+32768);uint n=(u.x*1597334677u)^(u.y*3812015801u);n=(n^(n>>15))*2654435769u;n^=n>>16;return float(n>>8)/16777216.;} // whole numbers only: float hashes leave seams on some graphics chips
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.1;a*=.5;}return s;}
 `;
@@ -393,7 +394,7 @@ function render(now,o={}){
 
 // ───────────── Message tag on every picture ─────────────
 const tagCv=document.createElement('canvas');
-function drawTag(){tagCv.width=W;tagCv.height=H;const c=tagCv.getContext('2d'),f=Math.min(W*.046,H*.04),pad=f*.95,fam='"Anek Bangla",system-ui,sans-serif';
+function drawTag(){tagCv.width=W;tagCv.height=H;const c=tagCv.getContext('2d');c.wordSpacing=S.lang==='bn'?'0.14em':'0px';const f=Math.min(W*.046,H*.04),pad=f*.95,fam='"Anek Bangla",system-ui,sans-serif';
   const L=[[t('tag1'),700,f*1.12],[t('tag2'),500,f*.74]];if(CONFIG.link)L.push([CONFIG.link,600,f*.74]);
   for(const l of L){c.font=`${l[1]} ${l[2]}px ${fam}`;const w=c.measureText(l[0]).width;if(w>W-2*pad)l[2]*=(W-2*pad)/w}
   const h=L.reduce((s,l)=>s+l[2]*1.32,0),g=c.createLinearGradient(0,H-h-pad*3,0,H);g.addColorStop(0,'#0c060c00');g.addColorStop(1,'#0c060cb0');c.fillStyle=g;c.fillRect(0,H-h-pad*3,W,h+pad*3);
